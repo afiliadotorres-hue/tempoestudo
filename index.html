@@ -23,14 +23,15 @@
   --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-mono:"Spline Sans Mono",ui-monospace,Menlo,Consolas,monospace;
   --r:12px;
+  --h0:#e3e9e4; --h1:#c6e6d6; --h2:#86c9a8; --h3:#3a9670; --h4:#1b5c44; --h-ink:#18221d; --h-ink-dark:#ffffff;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#101714; --surface:#18221e; --surface-2:#1d2924; --line:#2a3832; --fg:#e5ede8; --muted:#90a198;
-  --accent:#6ccfa4; --accent-ink:#0b1712; --accent-soft:#1d3a2e; --warn:#f0a35a; --danger:#ff8a80; color-scheme:dark}}
+  --accent:#6ccfa4; --accent-ink:#0b1712; --accent-soft:#1d3a2e; --warn:#f0a35a; --danger:#ff8a80; --h0:#1f2b26; --h1:#1e4535; --h2:#2c7155; --h3:#4fb085; --h4:#8de3b9; --h-ink:#e5ede8; --h-ink-dark:#0b1712; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#101714; --surface:#18221e; --surface-2:#1d2924; --line:#2a3832; --fg:#e5ede8; --muted:#90a198;
-  --accent:#6ccfa4; --accent-ink:#0b1712; --accent-soft:#1d3a2e; --warn:#f0a35a; --danger:#ff8a80; color-scheme:dark}
+  --accent:#6ccfa4; --accent-ink:#0b1712; --accent-soft:#1d3a2e; --warn:#f0a35a; --danger:#ff8a80; --h0:#1f2b26; --h1:#1e4535; --h2:#2c7155; --h3:#4fb085; --h4:#8de3b9; --h-ink:#e5ede8; --h-ink-dark:#0b1712; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0}
@@ -141,6 +142,29 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border
 nav.tabs div{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
 nav.tabs a{color:var(--muted);text-decoration:none;text-align:center;padding:12px 4px 10px;font-size:.82rem;font-weight:600;border-top:3px solid transparent}
 nav.tabs a[aria-current="page"]{color:var(--fg);border-top-color:var(--accent)}
+/* calendário do mês (intensidade por horas) */
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cal-nav{display:flex;align-items:center;gap:6px}
+.cal-nav b{font-family:var(--f-display);font-weight:500;min-width:9.5em;text-align:center}
+.cal-sum{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal .dow{font-size:.7rem;color:var(--muted);text-align:center;text-transform:uppercase;letter-spacing:.06em;padding-bottom:2px}
+.cal button.day{aspect-ratio:1;max-width:100%;min-width:0;padding:4px;border-radius:8px;border:1px solid transparent;background:var(--h0);color:var(--h-ink);
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;font-family:var(--f-mono);font-size:.78rem;line-height:1;font-weight:500}
+.cal button.day small{font-size:.62rem;opacity:.85;align-self:flex-end}
+.cal button.day.l1{background:var(--h1)}
+.cal button.day.l2{background:var(--h2)}
+.cal button.day.l3{background:var(--h3);color:var(--h-ink-dark)}
+.cal button.day.l4{background:var(--h4);color:var(--h-ink-dark)}
+.cal button.day.today{border-color:var(--warn);border-width:2px}
+.cal button.day.fut{opacity:.4}
+.cal button.day[aria-pressed="true"]{outline:2px solid var(--fg);outline-offset:1px}
+.cal .pad{aspect-ratio:1}
+.legend{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.75rem;color:var(--muted)}
+.legend{gap:12px}.legend .lg{display:inline-flex;align-items:center;gap:5px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px}
+.cal-det{font-size:.9rem}
+@media (max-width:420px){.cal{gap:4px}.cal button.day small{display:none}}
 .stack{display:grid;gap:10px}
 body.locked .wrap,body.locked nav.tabs{display:none}
 #gate{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;display:grid;place-items:center;
@@ -250,6 +274,25 @@ a.sync[data-k="err"]::before{background:var(--danger)}
     <div class="card">
       <h2>Últimos 7 dias</h2>
       <div class="week" id="week"></div>
+    </div>
+    <div class="card">
+      <div class="cal-head">
+        <h2>Calendário</h2>
+        <div class="cal-nav">
+          <button class="sm ghost" id="calPrev" aria-label="Mês anterior">‹</button>
+          <b id="calMes"></b>
+          <button class="sm ghost" id="calNext" aria-label="Próximo mês">›</button>
+        </div>
+      </div>
+      <div class="cal-sum" id="calSum"></div>
+      <div class="cal" id="cal"></div>
+      <div class="legend" aria-label="Legenda">
+        <span class="lg"><i style="background:var(--h1)"></i>até 2h</span>
+        <span class="lg"><i style="background:var(--h2)"></i>2h</span>
+        <span class="lg"><i style="background:var(--h3)"></i>3h</span>
+        <span class="lg"><i style="background:var(--h4)"></i>4h ou mais</span>
+      </div>
+      <div class="cal-det" id="calDet" hidden></div>
     </div>
     <div class="card">
       <h2>Por matéria</h2>
@@ -427,7 +470,7 @@ const running=()=>!!(S.ativo&&S.ativo.seg);
 let musicByTimer=false,wasRunning=null;
 function reconcileMusic(){
   const r=running();
-  if(wasRunning&&!r&&S.pref.link){if(!audio.paused)audio.pause();wakeOff()}
+  if(wasRunning&&!r){if(!audio.paused)audio.pause();wakeOff()}
   wasRunning=r;
 }
 /* nenhuma sessão em andamento some sem ser salva: vira sessão no estado que vai substituí-la */
@@ -469,7 +512,7 @@ async function start(){
 function pause(){
   const a=S.ativo;if(!a||!a.seg)return;
   a.acum+=Date.now()-a.seg;a.seg=null;a.pausa=Date.now();markCfg();
-  if(S.pref.link) audio.pause(); musicByTimer=false; wakeOff(); renderTimer();
+  audio.pause(); musicByTimer=false; wakeOff(); renderTimer();
 }
 function stop(){
   const a=S.ativo;if(!a)return;
@@ -480,7 +523,7 @@ function stop(){
     toast(`Sessão salva: ${hm(d)} de ${(M(a.cId,a.mId)||{}).nome||"matéria"}`);
   }else toast("Sessão com menos de 1 minuto não foi salva");
   S.ativo=null;markCfg();
-  if(S.pref.link) audio.pause(); musicByTimer=false;
+  audio.pause(); musicByTimer=false;
   wakeOff(); hideSwitch(); renderAll();
 }
 
@@ -733,6 +776,7 @@ function renderHist(){
   const mx=Math.max(3600000,...dd.map(d=>d.dur));
   $("#week").innerHTML=dd.map((d,i)=>{const h=(d.dur/mx*100).toFixed(1)+"%";return `<div class="wd ${i===6?"today":""}"><div class="col" style="--h:${h}"><i style="height:${h}"></i>${d.dur?`<em>${hmShort(d.dur)}</em>`:""}</div><small>${DIAS[new Date(d.d0).getDay()]}</small></div>`}).join("");
   barras($("#porMat"),agrupa(l));
+  renderCal(all);
   /* lista de sessões */
   const ss=l.filter(s=>!s.ativa).sort((a,b)=>b.ini-a.ini).slice(0,80);
   let html="",last="";
@@ -747,6 +791,38 @@ function renderHist(){
   const mc=$("#mC");fillC(mc,mc.value||S.pref.cId);fillM($("#mM"),mc.value,$("#mM").value);
   if(!$("#mData").value)$("#mData").value=dayKey(Date.now());
 }
+/* ---------- calendário ---------- */
+let calMes=(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1).getTime()})(),calSel=null;
+const nivel=ms=>{if(ms<60000)return 0;const h=ms/3600000;return h>=4?4:h>=3?3:h>=2?2:1};
+function renderCal(all){
+  const m0=new Date(calMes),y=m0.getFullYear(),mo=m0.getMonth(),nd=new Date(y,mo+1,0).getDate();
+  const porDia={};all.forEach(s=>{const k=dayKey(s.ini);(porDia[k]=porDia[k]||[]).push(s)});
+  const hojeK=dayKey(Date.now()),agora=Date.now();
+  const nm=m0.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});$("#calMes").textContent=nm.charAt(0).toUpperCase()+nm.slice(1);
+  let html=["dom","seg","ter","qua","qui","sex","sáb"].map(d=>`<span class="dow">${d}</span>`).join("");
+  for(let i=0;i<m0.getDay();i++)html+=`<span class="pad"></span>`;
+  let tot=0,dias=0;
+  for(let d=1;d<=nd;d++){
+    const t=new Date(y,mo,d).getTime(),k=dayKey(t),ss=porDia[k]||[],dur=ss.reduce((x,s)=>x+s.dur,0),lv=nivel(dur);
+    tot+=dur;if(dur>=60000)dias++;
+    const rot=new Date(t).toLocaleDateString("pt-BR",{day:"numeric",month:"long"})+(dur?": "+hm(dur):": sem estudo");
+    html+=`<button class="day l${lv}${k===hojeK?" today":""}${t>agora?" fut":""}" data-k="${k}" aria-pressed="${calSel===k}" title="${rot}" aria-label="${rot}">${d}${dur>=60000?`<small>${hmShort(dur)}</small>`:""}</button>`;
+  }
+  $("#cal").innerHTML=html;
+  $("#calSum").textContent=dias?`${dias} ${dias===1?"dia":"dias"} com estudo · ${hm(tot)} no mês`:"Nenhum estudo registrado neste mês";
+  const prox=new Date(y,mo+1,1).getTime();$("#calNext").disabled=prox>agora;
+  $("#cal").querySelectorAll("button.day").forEach(b=>b.onclick=()=>{calSel=calSel===b.dataset.k?null:b.dataset.k;renderCal(all)});
+  const det=$("#calDet");
+  if(calSel&&calSel.startsWith(y+"-"+p2(mo+1))){
+    const ss=porDia[calSel]||[],dur=ss.reduce((x,s)=>x+s.dur,0);
+    const [yy,mm,dd]=calSel.split("-").map(Number);
+    const tit=new Date(yy,mm-1,dd).toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"2-digit"});
+    det.innerHTML=`<div class="day-h" style="padding-top:4px">${tit} · ${dur?hm(dur):"sem estudo"}</div><div class="list" id="calList"></div>`;
+    det.hidden=false;if(ss.length)barras($("#calList"),agrupa(ss));
+  }else det.hidden=true;
+}
+$("#calPrev").onclick=()=>{const d=new Date(calMes);calMes=new Date(d.getFullYear(),d.getMonth()-1,1).getTime();renderHist()};
+$("#calNext").onclick=()=>{const d=new Date(calMes);calMes=new Date(d.getFullYear(),d.getMonth()+1,1).getTime();renderHist()};
 document.querySelectorAll("#perChips .chip").forEach(b=>b.onclick=()=>{per=+b.dataset.p;renderHist()});
 $("#hFiltroC").onchange=renderHist;
 $("#mC").onchange=()=>fillM($("#mM"),$("#mC").value);
@@ -894,7 +970,7 @@ async function syncNow(){
       S.concursos=Array.isArray(cfg.concursos)&&cfg.concursos.length?cfg.concursos:S.concursos;
       S.ativo=rem?Object.assign({},rem,{alertado:!!(loc&&loc.id===rem.id&&loc.alertado)||elapsedOf(rem)>=+S.pref.meta}):null;
       S.cfgUpd=+cfg.upd;remap();changed=true;
-      if(wasRun&&!running()){if(S.pref.link)audio.pause();wakeOff()}
+      if(wasRun&&!running()){audio.pause();wakeOff()}
     }else if(!cfg||S.cfgUpd>+cfg.upd){
       if(!S.cfgUpd)S.cfgUpd=Date.now();
       const at=S.ativo?Object.assign({},S.ativo):null;if(at)delete at.alertado;
@@ -915,7 +991,7 @@ async function syncNow(){
   }catch(e){setSt("err","erro na sincronização");sbMsg(traduz(e));save()}
   busy=false;if(again){again=false;syncNow()}
 }
-setInterval(()=>{if(user&&document.visibilityState==="visible")syncNow()},15000);
+setInterval(()=>{if(user&&(document.visibilityState==="visible"||running()||!audio.paused))syncNow()},15000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncNow()});
 window.addEventListener("online",()=>syncNow());
 
