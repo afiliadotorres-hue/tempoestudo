@@ -23,15 +23,15 @@
   --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-mono:"Spline Sans Mono",ui-monospace,Menlo,Consolas,monospace;
   --r:12px;
-  --h0:#e3e9e4; --h1:#c6e6d6; --h2:#86c9a8; --h3:#3a9670; --h4:#1b5c44; --h-ink:#18221d; --h-ink-dark:#ffffff;
+  --h0:#e3e9e4; --h1:#c6e6d6; --h2:#86c9a8; --h3:#3a9670; --h4:#1b5c44; --h-ink:#18221d; --h-ink-dark:#ffffff; --plan:#c4cfc7;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#101714; --surface:#18221e; --surface-2:#1d2924; --line:#2a3832; --fg:#e5ede8; --muted:#90a198;
-  --accent:#6ccfa4; --accent-ink:#0b1712; --accent-soft:#1d3a2e; --warn:#f0a35a; --danger:#ff8a80; --h0:#1f2b26; --h1:#1e4535; --h2:#2c7155; --h3:#4fb085; --h4:#8de3b9; --h-ink:#e5ede8; --h-ink-dark:#0b1712; color-scheme:dark}}
+  --accent:#6ccfa4; --accent-ink:#0b1712; --accent-soft:#1d3a2e; --warn:#f0a35a; --danger:#ff8a80; --h0:#1f2b26; --h1:#1e4535; --h2:#2c7155; --h3:#4fb085; --h4:#8de3b9; --h-ink:#e5ede8; --h-ink-dark:#0b1712; --plan:#43554c; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#101714; --surface:#18221e; --surface-2:#1d2924; --line:#2a3832; --fg:#e5ede8; --muted:#90a198;
-  --accent:#6ccfa4; --accent-ink:#0b1712; --accent-soft:#1d3a2e; --warn:#f0a35a; --danger:#ff8a80; --h0:#1f2b26; --h1:#1e4535; --h2:#2c7155; --h3:#4fb085; --h4:#8de3b9; --h-ink:#e5ede8; --h-ink-dark:#0b1712; color-scheme:dark}
+  --accent:#6ccfa4; --accent-ink:#0b1712; --accent-soft:#1d3a2e; --warn:#f0a35a; --danger:#ff8a80; --h0:#1f2b26; --h1:#1e4535; --h2:#2c7155; --h3:#4fb085; --h4:#8de3b9; --h-ink:#e5ede8; --h-ink-dark:#0b1712; --plan:#43554c; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0}
@@ -139,8 +139,8 @@ details[open] summary{margin-bottom:10px}
 /* abas */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);
   padding-bottom:env(safe-area-inset-bottom,0px);padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px));z-index:5}
-nav.tabs div{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
-nav.tabs a{color:var(--muted);text-decoration:none;text-align:center;padding:12px 4px 10px;font-size:.82rem;font-weight:600;border-top:3px solid transparent}
+nav.tabs div{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+nav.tabs a{color:var(--muted);text-decoration:none;text-align:center;padding:12px 2px 10px;font-size:.78rem;font-weight:600;border-top:3px solid transparent}
 nav.tabs a[aria-current="page"]{color:var(--fg);border-top-color:var(--accent)}
 /* calendário do mês (intensidade por horas) */
 .cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -165,6 +165,46 @@ nav.tabs a[aria-current="page"]{color:var(--fg);border-top-color:var(--accent)}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:4px}
 .cal-det{font-size:.9rem}
 @media (max-width:420px){.cal{gap:4px}.cal button.day small{display:none}}
+/* cronograma */
+.pl-head{display:grid;gap:12px}
+.marcos{display:grid;gap:8px}
+.marco{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:.9rem;min-width:0}
+.marco .ev{min-width:0}
+.marco .dt{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.marco .dias{font-family:var(--f-mono);font-size:.85rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;padding:3px 8px;border-radius:99px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.tag.prova{background:var(--accent);color:var(--accent-ink)}
+.tag.prazo{color:var(--warn);background:transparent;border:1px solid currentColor}
+.pl-sum{font-size:.9rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.blocks{display:grid;gap:10px}
+.blk{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);min-width:0}
+.blk .n{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);width:1.8em;height:1.8em;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--surface)}
+.blk.ok .n{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.blk.falta{border-style:dashed}
+.blk .mat{font-weight:600;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.blk .atv{font-size:.88rem;color:var(--muted)}
+.blk .prog{display:flex;gap:8px;align-items:center;font-size:.78rem;font-family:var(--f-mono);color:var(--muted);margin-top:8px;font-variant-numeric:tabular-nums}
+.blk .prog .bar{flex:1;height:5px}
+.blk .act{display:grid;gap:6px;justify-items:end}
+.chip-st{font-size:.72rem;font-weight:600;padding:3px 8px;border-radius:99px;white-space:nowrap}
+.chip-st.ok{background:var(--accent-soft);color:var(--fg)}
+.chip-st.parcial{color:var(--warn);border:1px solid currentColor}
+.chip-st.falta{color:var(--danger);border:1px solid currentColor}
+.chip-st.agora{background:var(--accent);color:var(--accent-ink)}
+.pweek{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.pwd{display:grid;gap:4px;text-align:center;font-size:.7rem;color:var(--muted);background:none;border:1px solid transparent;border-radius:8px;padding:6px 0;min-width:0}
+.pwd[aria-pressed="true"]{border-color:var(--fg)}
+.pwd.hoje span:first-child{color:var(--warn);font-weight:700}
+.pwd .tk{height:72px;display:flex;align-items:flex-end;justify-content:center;gap:3px}
+.pwd .tk i{width:8px;border-radius:3px 3px 0 0;display:block}
+.pwd .tk i.p{background:var(--plan)}
+.pwd .tk i.f{background:var(--accent)}
+.pwd b{font-family:var(--f-mono);font-weight:500;color:var(--fg);font-size:.68rem}
+.legend2{display:flex;gap:14px;font-size:.75rem;color:var(--muted)}
+.legend2 i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.next-blk{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+.next-blk .t{min-width:0}
+@media (max-width:520px){.blk{grid-template-columns:auto 1fr}.blk .act{grid-column:2;grid-auto-flow:column;justify-content:start;align-items:center}}
 .stack{display:grid;gap:10px}
 body.locked .wrap,body.locked nav.tabs{display:none}
 #gate{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;display:grid;place-items:center;
@@ -206,6 +246,9 @@ a.sync[data-k="err"]::before{background:var(--danger)}
       </div>
     </div>
 
+    <div class="card" id="nextBlk" hidden>
+      <div class="next-blk"><div class="t"><span class="label" id="nbLbl">Próximo bloco do cronograma</span><div id="nbTxt"></div></div><button class="sm primary" id="nbGo">Iniciar</button></div>
+    </div>
     <div class="card clock">
       <div class="subject-line" id="subjLine"></div>
       <div class="time paused" id="time">00:00:00</div>
@@ -319,6 +362,44 @@ a.sync[data-k="err"]::before{background:var(--danger)}
     </div>
   </section>
 
+  <!-- CRONOGRAMA -->
+  <section class="view" id="v-cronograma" hidden>
+    <div class="card pl-head">
+      <div>
+        <span class="label" id="plFase">Cronograma</span>
+        <h2 id="plNome">Cronograma</h2>
+      </div>
+      <p class="empty" id="plVazio" hidden>Nenhum cronograma carregado. Use "Importar planilha" no fim desta página.</p>
+      <div class="marcos" id="plMarcos"></div>
+    </div>
+    <div class="card" id="plDiaCard">
+      <div class="cal-head">
+        <h2 id="plDiaTit">Hoje</h2>
+        <div class="cal-nav">
+          <button class="sm ghost" id="plPrev" aria-label="Dia anterior">‹</button>
+          <button class="sm" id="plHoje">Hoje</button>
+          <button class="sm ghost" id="plNext" aria-label="Próximo dia">›</button>
+        </div>
+      </div>
+      <div class="pl-sum" id="plSum"></div>
+      <div class="bar"><i id="plBar"></i></div>
+      <div class="blocks" id="plBlocos"></div>
+    </div>
+    <div class="card" id="plSemCard">
+      <h2 id="plSemTit">Semana</h2>
+      <div class="pweek" id="plSemana"></div>
+      <div class="legend2"><span><i style="background:var(--plan)"></i>planejado</span><span><i style="background:var(--accent)"></i>feito</span></div>
+    </div>
+    <div class="card">
+      <h2>Atualizar cronograma</h2>
+      <p class="muted" style="margin:0" id="plInfo"></p>
+      <label class="f"><span class="label">As matérias do cronograma contam para o concurso</span><select id="plConc"></select></label>
+      <div class="row"><button class="primary" id="plImpBtn">Importar planilha (.xlsx)</button><input type="file" id="plImp" accept=".xlsx,.xls" hidden></div>
+      <p class="muted" style="margin:0;font-size:.85rem">Use o mesmo modelo de planilha: aba "Cronograma" com as colunas Data, Matéria, Atividade, Bloco e Minutos. A importação substitui o cronograma atual; o histórico de estudo não muda.</p>
+      <p class="note" id="plMsg" hidden></p>
+    </div>
+  </section>
+
   <!-- MATÉRIAS -->
   <section class="view" id="v-materias" hidden>
     <div class="card" id="syncCard">
@@ -391,6 +472,7 @@ a.sync[data-k="err"]::before{background:var(--danger)}
 </div>
 <nav class="tabs" aria-label="Seções"><div>
   <a href="#estudar" data-v="estudar">Estudar</a>
+  <a href="#cronograma" data-v="cronograma">Cronograma</a>
   <a href="#historico" data-v="historico">Histórico</a>
   <a href="#materias" data-v="materias">Matérias</a>
   <a href="#musicas" data-v="musicas">Músicas</a>
@@ -578,7 +660,9 @@ function fillM(sel,cId,val){
 }
 function renderSelects(){
   const a=S.ativo;
-  $("#selMeta").value=String(S.pref.meta);
+  const sm=$("#selMeta");
+  if(![...sm.options].some(o=>o.value===String(S.pref.meta))){const o=document.createElement("option");o.value=String(S.pref.meta);o.textContent=Math.round(S.pref.meta/60000)+" min";sm.appendChild(o)}
+  sm.value=String(S.pref.meta);
   if(!a)hideSwitch(true);
   if(a&&!$("#switchBox").hidden)return; /* escolha de troca aberta: não mexe nos campos */
   fillC($("#selC"),a?a.cId:S.pref.cId);
@@ -961,6 +1045,10 @@ async function syncNow(){
     /* 2. matérias + cronômetro em andamento: vence a alteração mais recente */
     const {data:cfg,error:e2}=await sb.from("estudo_config").select("*").maybeSingle();
     if(e2)throw e2;
+    /* cronograma: vence a importação mais recente, independente das outras mudanças */
+    const rp=cfg&&cfg.plano;
+    if(rp&&rp.blocos&&(!S.plano||(+rp.importado||0)>(+S.plano.importado||0))){S.plano=rp;changed=true}
+    let pushPlano=!!(S.plano&&(!rp||(+S.plano.importado||0)>(+rp.importado||0)));
     if(cfg&&+cfg.upd>S.cfgUpd){
       const loc=S.ativo,rem=cfg.ativo,wasRun=running();
       if(loc&&(!rem||rem.id!==loc.id)&&!S.sessoes.some(s=>s.id===loc.id)&&elapsedOf(loc)>=60000){
@@ -974,8 +1062,16 @@ async function syncNow(){
     }else if(!cfg||S.cfgUpd>+cfg.upd){
       if(!S.cfgUpd)S.cfgUpd=Date.now();
       const at=S.ativo?Object.assign({},S.ativo):null;if(at)delete at.alertado;
-      const {error}=await sb.from("estudo_config").upsert({user_id:user.id,concursos:S.concursos,ativo:at,upd:S.cfgUpd});
+      const row={user_id:user.id,concursos:S.concursos,ativo:at,upd:S.cfgUpd};
+      if(S.plano&&!S.sync.semPlano)row.plano=S.plano;
+      let {error}=await sb.from("estudo_config").upsert(row);
+      if(error&&/plano/i.test(error.message||"")){S.sync.semPlano=true;delete row.plano;({error}=await sb.from("estudo_config").upsert(row))}
       if(error)throw error;
+      pushPlano=false;
+    }
+    if(pushPlano&&cfg&&!S.sync.semPlano){
+      const {error}=await sb.from("estudo_config").update({plano:S.plano}).eq("user_id",user.id);
+      if(error&&/plano/i.test(error.message||""))S.sync.semPlano=true;else if(error)throw error;
     }
     /* 3. envia sessões pendentes */
     const ids=Object.keys(S.dirty);
@@ -1016,21 +1112,173 @@ $("#sbUp").onclick=async()=>{if(!sb)return;
   if(error){sbMsg(traduz(error));return}
   sbMsg(data.session?"Conta criada.":"Conta criada. Abra o e-mail de confirmação do Supabase, toque no link e depois volte aqui e toque em Entrar.");
 };
-$("#sbNow").onclick=()=>syncNow();
+$("#sbNow").onclick=()=>{S.sync.semPlano=false;syncNow()};
 $("#sbOut").onclick=e=>armed(e.target,async()=>{try{await sb.auth.signOut()}catch(x){}user=null;S.sync={};save();renderSync()},"Sair mesmo?");
 
+/* ---------- cronograma ---------- */
+const nslug=t=>String(t||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const hojeK=()=>dayKey(Date.now());
+const kToTs=k=>{const [y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d).getTime()};
+const addDays=(k,n)=>{const [y,m,d]=k.split("-").map(Number);return dayKey(new Date(y,m-1,d+n).getTime())};
+const fmtK=(k,o)=>new Date(kToTs(k)).toLocaleDateString("pt-BR",o||{day:"2-digit",month:"2-digit"});
+let plDia=null;
+function plConcId(){const p=S.plano;if(p&&C(p.cId))return p.cId;const c=S.concursos.find(c=>/pcpe|pc-pe/.test(nslug(c.nome)))||S.concursos[0];return c&&c.id}
+/* cria no concurso vinculado as matérias do cronograma que ainda não existem */
+function ensureMats(){
+  const p=S.plano;if(!p)return false;const c=C(plConcId());if(!c)return false;let ch=false;
+  [...new Set(p.blocos.map(b=>b.mat))].forEach(n=>{if(!c.materias.some(m=>nslug(m.nome)===nslug(n))){c.materias.push({id:c.id+"_"+nslug(n),nome:n});ch=true}});
+  return ch;
+}
+const matId=n=>{const c=C(plConcId());const m=c&&c.materias.find(m=>nslug(m.nome)===nslug(n));return m&&m.id};
+/* minutos estudados por dia e por matéria (pelo nome, em qualquer concurso) */
+function feitoPorDia(){const r={};sessComAtiva().forEach(s=>{const k=dayKey(s.ini),n=nslug(nomeM(s));(r[k]=r[k]||{})[n]=(r[k][n]||0)+s.dur});return r}
+function blocosDoDia(k,feito){
+  const p=S.plano;if(!p)return [];
+  const rest=Object.assign({},feito[k]||{});
+  return p.blocos.filter(b=>b.d===k).sort((a,b)=>a.b-b.b).map(b=>{
+    const n=nslug(b.mat),plan=b.min*60000,f=Math.min(plan,rest[n]||0);rest[n]=(rest[n]||0)-f;
+    return Object.assign({},b,{n,plan,feito:f})});
+}
+function stBloco(x,k){if(x.feito>=x.plan-120000)return "ok";if(x.feito>=60000)return "parcial";return k<hojeK()?"falta":""}
+const ST_TXT={ok:"Feito",parcial:"Parcial",falta:"Não feito"};
+function ativoMat(){const a=S.ativo;return a?nslug((M(a.cId,a.mId)||{}).nome):null}
+function botaoBloco(x,k,st){
+  if(k!==hojeK())return "";
+  const am=ativoMat();
+  if(am===x.n)return running()?`<span class="chip-st agora">Em andamento</span>`:`<button class="sm primary" data-cont>Continuar</button>`;
+  if(st==="ok")return "";
+  if(S.ativo)return `<button class="sm" data-go="${esc(x.mat)}" data-min="${x.min}">Trocar para esta</button>`;
+  return `<button class="sm primary" data-go="${esc(x.mat)}" data-min="${x.min}">${x.feito?"Continuar":"Iniciar"}</button>`;
+}
+function goBloco(mat,min){
+  if(ensureMats())markCfg();
+  const c=plConcId(),m=matId(mat);if(!c||!m){toast("Não encontrei essa matéria");return}
+  S.pref.meta=min*60000;
+  if(S.ativo){pend={c,m};applySplit()}
+  else{S.pref.cId=c;S.pref.mId=m;save();renderSelects();start()}
+  location.hash="#estudar";
+}
+function bindBlocos(el){
+  el.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>goBloco(b.dataset.go,+b.dataset.min));
+  el.querySelectorAll("[data-cont]").forEach(b=>b.onclick=()=>{start();location.hash="#estudar"});
+}
+function renderPlano(){
+  const p=S.plano,has=!!(p&&p.blocos&&p.blocos.length),hk=hojeK();
+  $("#plVazio").hidden=has;$("#plDiaCard").hidden=$("#plSemCard").hidden=!has;
+  fillC($("#plConc"),plConcId());
+  if(!has){$("#plNome").textContent="Cronograma";$("#plFase").textContent="Cronograma";$("#plMarcos").innerHTML="";$("#plInfo").textContent="";return}
+  const ks=p.blocos.map(b=>b.d).sort(),ini=ks[0],fim=ks[ks.length-1];
+  if(!plDia)plDia=hk<ini?ini:hk>fim?fim:hk;
+  $("#plNome").textContent=p.nome||"Cronograma";
+  const fb=p.blocos.find(b=>b.d===hk)||p.blocos.find(b=>b.d>=hk);
+  $("#plFase").textContent=hk>fim?"Cronograma concluído":fb&&fb.fase?"Fase atual · "+fb.fase:"Cronograma";
+  /* próximos prazos e provas */
+  const fut=(p.marcos||[]).filter(m=>m.d>=hk).sort((a,b)=>a.d<b.d?-1:1),prox=fut.slice(0,3);
+  const prova=fut.find(m=>nslug(m.tipo)==="prova");if(prova&&!prox.includes(prova))prox.push(prova);
+  $("#plMarcos").innerHTML=prox.map(m=>{const n=Math.round((kToTs(m.d)-kToTs(hk))/864e5),t=nslug(m.tipo);
+    return `<div class="marco"><span class="tag ${t==="prova"?"prova":t==="prazo"?"prazo":""}">${esc(m.tipo||"Marco")}</span>
+      <span class="ev">${esc(m.ev)} <span class="muted">· ${esc(m.conc)}</span> <span class="dt">${fmtK(m.d)}</span></span>
+      <span class="dias">${n===0?"hoje":n===1?"amanhã":"em "+n+" dias"}</span></div>`}).join("");
+  /* dia */
+  const feito=feitoPorDia(),bl=blocosDoDia(plDia,feito);
+  const plan=bl.reduce((x,b)=>x+b.plan,0),fz=bl.reduce((x,b)=>x+b.feito,0);
+  $("#plDiaTit").textContent=plDia===hk?"Hoje":fmtK(plDia,{weekday:"long",day:"2-digit",month:"2-digit"}).replace(/^./,c=>c.toUpperCase());
+  $("#plSum").textContent=bl.length?`Planejado ${hm(plan)} · Feito ${hm(fz)} (${Math.round(fz/plan*100)}%)`:"";
+  $("#plBar").style.width=plan?Math.min(100,fz/plan*100)+"%":"0";
+  $("#plPrev").disabled=plDia<=ini;$("#plNext").disabled=plDia>=fim;$("#plHoje").disabled=plDia===hk;
+  const mDia=(p.marcos||[]).filter(m=>m.d===plDia);
+  $("#plBlocos").innerHTML=(mDia.map(m=>`<div class="marco"><span class="tag ${nslug(m.tipo)==="prova"?"prova":"prazo"}">${esc(m.tipo)}</span><span class="ev">${esc(m.ev)} <span class="muted">· ${esc(m.conc)}</span></span><span></span></div>`).join(""))+
+    (bl.length?bl.map(x=>{const st=stBloco(x,plDia),pct=Math.min(100,x.feito/x.plan*100);
+      return `<div class="blk ${st}"><span class="n">${x.b}</span>
+        <div style="min-width:0"><div class="mat"><span>${esc(x.mat)}</span><span class="muted" style="font-weight:400;font-size:.85rem">${esc(x.conc)}</span></div>
+          <div class="atv">${esc(x.ativ)}</div>${x.obs?`<div class="atv">${esc(x.obs)}</div>`:""}
+          <div class="prog"><div class="bar"><i style="width:${pct}%"></i></div><span>${Math.round(x.feito/60000)}/${x.min} min</span></div></div>
+        <div class="act">${st?`<span class="chip-st ${st}">${ST_TXT[st]}</span>`:""}${botaoBloco(x,plDia,st)}</div></div>`}).join("")
+      :`<p class="empty">Nenhum bloco de estudo neste dia.</p>`);
+  bindBlocos($("#plBlocos"));
+  /* semana (segunda a domingo) */
+  const dow=(new Date(kToTs(plDia)).getDay()+6)%7,seg=addDays(plDia,-dow),dias=[...Array(7)].map((_,i)=>addDays(seg,i));
+  const sem=(bl[0]||p.blocos.find(b=>b.d>=seg&&b.d<=dias[6])||{}).sem;
+  const tot=dias.map(k=>{const b=blocosDoDia(k,feito);return {k,p:b.reduce((x,y)=>x+y.plan,0),f:b.reduce((x,y)=>x+y.feito,0)}});
+  const mx=Math.max(1,...tot.map(t=>t.p)),sp=tot.reduce((x,t)=>x+t.p,0),sf=tot.reduce((x,t)=>x+t.f,0);
+  $("#plSemTit").textContent=(sem?"Semana "+sem:"Semana")+(sp?` · ${hm(sf)} de ${hm(sp)}`:"");
+  $("#plSemana").innerHTML=tot.map(t=>`<button class="pwd${t.k===hk?" hoje":""}" data-k="${t.k}" aria-pressed="${t.k===plDia}" aria-label="${fmtK(t.k,{weekday:"long",day:"2-digit",month:"2-digit"})}: ${hm(t.f)} de ${hm(t.p)}">
+      <span>${DIAS[new Date(kToTs(t.k)).getDay()]}</span>
+      <span class="tk"><i class="p" style="height:${(t.p/mx*100).toFixed(1)}%"></i><i class="f" style="height:${(t.f/mx*100).toFixed(1)}%"></i></span>
+      <b>${t.p?Math.round(t.f/t.p*100)+"%":"–"}</b></button>`).join("");
+  $("#plSemana").querySelectorAll(".pwd").forEach(b=>b.onclick=()=>{plDia=b.dataset.k;renderPlano()});
+  $("#plInfo").textContent=`${p.blocos.length} blocos · ${fmtK(ini)} a ${fmtK(fim)} · ${hm(p.blocos.reduce((x,b)=>x+b.min*60000,0))} no total`+(p.origem?` · ${p.origem}`:"");
+  const msg=$("#plMsg");
+  if(S.sync.semPlano){msg.hidden=false;msg.innerHTML='Para o cronograma aparecer nos outros aparelhos, rode no Supabase (SQL Editor): <code>alter table public.estudo_config add column if not exists plano jsonb;</code> e depois toque em Sincronizar agora, na aba Matérias.'}
+  else msg.hidden=true;
+}
+/* aviso do próximo bloco na aba Estudar */
+function renderNext(){
+  const box=$("#nextBlk"),p=S.plano;
+  if(!p||!p.blocos){box.hidden=true;return}
+  const k=hojeK(),bl=blocosDoDia(k,feitoPorDia());
+  if(!bl.length){box.hidden=true;return}
+  const am=ativoMat(),feitos=bl.filter(x=>stBloco(x,k)==="ok").length;
+  const nx=bl.find(x=>stBloco(x,k)!=="ok"&&x.n!==am);
+  box.hidden=false;
+  $("#nbLbl").textContent=`Cronograma de hoje · ${feitos} de ${bl.length} blocos feitos`;
+  if(!nx){$("#nbTxt").innerHTML=am&&bl.some(x=>x.n===am&&stBloco(x,k)!=="ok")?"Bloco em andamento. Depois dele, o dia está completo.":"<b>Todos os blocos de hoje estão feitos.</b>";$("#nbGo").hidden=true;return}
+  $("#nbTxt").innerHTML=`<b>${esc(nx.mat)}</b> · ${nx.min} min <span class="muted">· ${esc(nx.ativ)}</span>`;
+  const g=$("#nbGo");g.hidden=false;g.textContent=S.ativo?"Trocar para este":"Iniciar";g.onclick=()=>goBloco(nx.mat,nx.min);
+}
+$("#plPrev").onclick=()=>{plDia=addDays(plDia,-1);renderPlano()};
+$("#plNext").onclick=()=>{plDia=addDays(plDia,1);renderPlano()};
+$("#plHoje").onclick=()=>{plDia=null;renderPlano()};
+$("#plConc").onchange=e=>{if(!S.plano)return;S.plano.cId=e.target.value;S.plano.importado=Date.now();ensureMats();markCfg();renderPlano();toast("Matérias do cronograma vinculadas a "+(C(e.target.value)||{}).nome)};
+/* importação da planilha (o leitor de .xlsx só carrega quando usado) */
+function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";sc.onload=res;sc.onerror=()=>rej(new Error("Não consegui carregar o leitor de planilhas. Verifique a internet e tente de novo."));document.head.appendChild(sc)})}
+async function lerPlanilha(file){
+  await loadXLSX();
+  const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});
+  const sh=wb.Sheets["Cronograma"]||wb.Sheets[wb.SheetNames[0]];
+  const rows=XLSX.utils.sheet_to_json(sh,{header:1,raw:true,defval:null});
+  const H=(rows[0]||[]).map(h=>nslug(h)),col=n=>H.indexOf(n);
+  const iD=col("data"),iS=col("semana"),iF=col("fase"),iC=col("concurso"),iM=col("materia"),iA=col("atividade"),iB=col("bloco"),iN=col("minutos"),iO=col("observacao");
+  if(iD<0||iM<0||iN<0)throw new Error("A planilha precisa ter as colunas Data, Matéria e Minutos na primeira linha.");
+  const toK=v=>{if(v==null||v==="")return null;if(typeof v==="number"){const o=XLSX.SSF.parse_date_code(v);return o?o.y+"-"+p2(o.m)+"-"+p2(o.d):null}
+    const a=String(v).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(a)return a[3]+"-"+p2(+a[2])+"-"+p2(+a[1]);const b=String(v).match(/\d{4}-\d{2}-\d{2}/);return b?b[0]:null};
+  const g=(r,i)=>i>=0&&r[i]!=null?String(r[i]).trim():"";
+  const blocos=[];let marcos=[];
+  rows.slice(1).forEach(r=>{const d=toK(r[iD]);if(!d)return;const mn=Math.round(+r[iN]||0),b=iB>=0?Math.round(+r[iB]||0):1;
+    if(mn<=0||b===0){if(g(r,iA))marcos.push({d,conc:g(r,iC),ev:g(r,iA),tipo:g(r,iM).toUpperCase()==="PRAZO"?"Prazo":"Marco"});return}
+    blocos.push({d,sem:iS>=0?Math.round(+r[iS]||0):0,fase:g(r,iF),conc:g(r,iC),mat:g(r,iM),ativ:g(r,iA),b,min:mn,obs:g(r,iO)})});
+  const ds=wb.Sheets["Datas e prazos"];
+  if(ds){const m2=[];XLSX.utils.sheet_to_json(ds,{header:1,raw:true,defval:null}).slice(1).forEach(r=>{if(typeof r[0]!=="number")return;const d=toK(r[0]);if(d)m2.push({d,conc:String(r[1]||""),ev:String(r[2]||""),tipo:String(r[3]||"Marco")})});if(m2.length)marcos=m2}
+  if(!blocos.length)throw new Error("Não encontrei blocos de estudo (linhas com Minutos maior que zero).");
+  let nome=file.name.replace(/\.xlsx?$/i,"").replace(/_+/g," ");
+  const lg=wb.Sheets["Legenda"];if(lg&&lg.A1&&lg.A1.v)nome=String(lg.A1.v).replace(/^Cronograma de estudos\s*[—-]\s*/i,"Cronograma ");
+  return {nome,origem:file.name,blocos,marcos};
+}
+$("#plImpBtn").onclick=()=>$("#plImp").click();
+$("#plImp").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  const btn=$("#plImpBtn");btn.disabled=true;btn.textContent="Lendo planilha…";
+  try{
+    const novo=await lerPlanilha(f),old=S.plano;
+    S.plano=Object.assign(novo,{cId:old&&C(old.cId)?old.cId:plConcId(),importado:Date.now()});
+    ensureMats();markCfg();plDia=null;renderAll();
+    toast(`Cronograma importado: ${novo.blocos.length} blocos`);
+  }catch(err){toast(err.message||"Não consegui ler a planilha")}
+  btn.disabled=false;btn.textContent="Importar planilha (.xlsx)";
+};
+
 /* ---------- abas ---------- */
-const VIEWS=["estudar","historico","materias","musicas"];
+const VIEWS=["estudar","cronograma","historico","materias","musicas"];
 function route(){
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"estudar";
   VIEWS.forEach(x=>$("#v-"+x).hidden=x!==v);
   document.querySelectorAll("nav.tabs a").forEach(a=>a.setAttribute("aria-current",a.dataset.v===v?"page":"false"));
-  if(v==="historico")renderHist();if(v==="materias")renderMaterias();if(v==="estudar")renderHoje();
+  if(v==="historico")renderHist();if(v==="materias")renderMaterias();if(v==="estudar"){renderHoje();renderNext()}if(v==="cronograma")renderPlano();
 }
 window.addEventListener("hashchange",route);
 
 function renderAll(){renderSelects();renderTimer();renderHoje();renderPlayer();route()}
-setInterval(()=>{if(running()&&!$("#v-estudar").hidden)renderHoje()},30000);
+setInterval(()=>{if(!running())return;if(!$("#v-estudar").hidden){renderHoje();renderNext()}if(!$("#v-cronograma").hidden)renderPlano()},30000);
 /* outra janela/aba do app gravou: adota o estado dela, sem perder a sessão que estava rodando aqui */
 window.addEventListener("storage",e=>{if(e.key!==LS)return;
   let n=null;try{n=JSON.parse(e.newValue)}catch(x){}
@@ -1042,6 +1290,8 @@ window.addEventListener("storage",e=>{if(e.key!==LS)return;
   renderAll()});
 
 renderAll();loadTracks();initSb();
+if(!S.plano)fetch("cronograma.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{
+  if(j&&j.blocos&&!S.plano){S.plano=Object.assign(j,{cId:plConcId(),importado:0});ensureMats();save();renderAll()}}).catch(()=>{});
 if(S.ativo&&S.ativo.seg) toast("Sessão em andamento retomada");
 if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)&&!/claude|anthropic|usercontent/.test(location.hostname)){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
