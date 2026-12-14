@@ -170,6 +170,11 @@ nav.tabs a[aria-current="page"]{color:var(--fg);border-top-color:var(--accent)}
 .marcos{display:grid;gap:8px}
 .marco{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:.9rem;min-width:0}
 .marco .ev{min-width:0}
+.marco.feito .ev{text-decoration:line-through;color:var(--muted)}
+.marco button{padding:4px 10px}
+.mk-r{display:flex;align-items:center;gap:10px;justify-content:flex-end}
+@media (max-width:520px){.marco{grid-template-columns:auto 1fr;row-gap:4px}.mk-r{grid-column:2;justify-content:space-between}}
+.mk-toggle{background:none;border:0;padding:0;color:var(--muted);font-size:.82rem;text-decoration:underline;cursor:pointer;justify-self:start}
 .marco .dt{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .marco .dias{font-family:var(--f-mono);font-size:.85rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tag{font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;padding:3px 8px;border-radius:99px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
@@ -371,6 +376,8 @@ a.sync[data-k="err"]::before{background:var(--danger)}
       </div>
       <p class="empty" id="plVazio" hidden>Nenhum cronograma carregado. Use "Importar planilha" no fim desta página.</p>
       <div class="marcos" id="plMarcos"></div>
+      <button class="mk-toggle" id="plMkTg" hidden></button>
+      <div class="marcos" id="plMkOk" hidden></div>
     </div>
     <div class="card" id="plDiaCard">
       <div class="cal-head">
@@ -1152,7 +1159,15 @@ const hojeK=()=>dayKey(Date.now());
 const kToTs=k=>{const [y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d).getTime()};
 const addDays=(k,n)=>{const [y,m,d]=k.split("-").map(Number);return dayKey(new Date(y,m-1,d+n).getTime())};
 const fmtK=(k,o)=>new Date(kToTs(k)).toLocaleDateString("pt-BR",o||{day:"2-digit",month:"2-digit"});
-let plDia=null;
+let plDia=null,mkAberto=false;
+const mkKey=m=>m.d+"|"+nslug(m.ev)+"|"+nslug(m.conc);
+function marcoHtml(m,hk,feito){
+  const n=Math.round((kToTs(m.d)-kToTs(hk))/864e5),t=nslug(m.tipo),k=mkKey(m);
+  return `<div class="marco${feito?" feito":""}"><span class="tag ${t==="prova"?"prova":t==="prazo"?"prazo":""}">${esc(m.tipo||"Marco")}</span>
+    <span class="ev">${esc(m.ev)} <span class="muted">· ${esc(m.conc)}</span> <span class="dt">${fmtK(m.d)}</span></span>
+    <span class="mk-r"><span class="dias">${feito?"concluído":n===0?"hoje":n===1?"amanhã":"em "+n+" dias"}</span>
+    ${t==="prova"?"":`<button class="sm ghost" data-mk="${esc(k)}" aria-label="${feito?"Desfazer":"Concluir"}: ${esc(m.ev)}">${feito?"Desfazer":"✓ Concluir"}</button>`}</span></div>`;
+}
 function plConcId(){const p=S.plano;if(p&&C(p.cId)&&!C(p.cId).arquivado)return p.cId;const ativos=S.concursos.filter(c=>!c.arquivado);const c=ativos.find(c=>/pcpe|pc-pe/.test(nslug(c.nome)))||ativos[0];return c&&c.id}
 function concDoBloco(conc){
   const n=nslug(conc);
@@ -1208,12 +1223,20 @@ function renderPlano(){
   const fb=p.blocos.find(b=>b.d===hk)||p.blocos.find(b=>b.d>=hk);
   $("#plFase").textContent=hk>fim?"Cronograma concluído":fb&&fb.fase?"Fase atual · "+fb.fase:"Cronograma";
   /* próximos prazos e provas */
-  const fut=(p.marcos||[]).filter(m=>m.d>=hk).sort((a,b)=>a.d<b.d?-1:1),prox=fut.slice(0,3);
+  const ok=p.ok||{};
+  const todos=(p.marcos||[]).filter(m=>m.d>=hk).sort((a,b)=>a.d<b.d?-1:1);
+  const fut=todos.filter(m=>!ok[mkKey(m)]),prox=fut.slice(0,3);
   const prova=fut.find(m=>nslug(m.tipo)==="prova");if(prova&&!prox.includes(prova))prox.push(prova);
-  $("#plMarcos").innerHTML=prox.map(m=>{const n=Math.round((kToTs(m.d)-kToTs(hk))/864e5),t=nslug(m.tipo);
-    return `<div class="marco"><span class="tag ${t==="prova"?"prova":t==="prazo"?"prazo":""}">${esc(m.tipo||"Marco")}</span>
-      <span class="ev">${esc(m.ev)} <span class="muted">· ${esc(m.conc)}</span> <span class="dt">${fmtK(m.d)}</span></span>
-      <span class="dias">${n===0?"hoje":n===1?"amanhã":"em "+n+" dias"}</span></div>`}).join("");
+  $("#plMarcos").innerHTML=prox.length?prox.map(m=>marcoHtml(m,hk,false)).join(""):`<p class="empty" style="padding:0">Nenhum prazo pendente.</p>`;
+  const concl=todos.filter(m=>ok[mkKey(m)]);
+  $("#plMkTg").hidden=!concl.length;
+  $("#plMkTg").textContent=mkAberto?`Ocultar concluídos`:`Ver concluídos (${concl.length})`;
+  $("#plMkOk").hidden=!mkAberto||!concl.length;
+  $("#plMkOk").innerHTML=concl.map(m=>marcoHtml(m,hk,true)).join("");
+  document.querySelectorAll("#plMarcos [data-mk],#plMkOk [data-mk]").forEach(b=>b.onclick=()=>{
+    const k=b.dataset.mk,pl=S.plano;pl.ok=pl.ok||{};
+    if(pl.ok[k])delete pl.ok[k];else pl.ok[k]=Date.now();
+    pl.importado=Date.now();markCfg();renderPlano();toast(pl.ok[k]?"Prazo concluído":"Prazo voltou para a lista")});
   /* dia */
   const feito=feitoPorDia(),bl=blocosDoDia(plDia,feito);
   const plan=bl.reduce((x,b)=>x+b.plan,0),fz=bl.reduce((x,b)=>x+b.feito,0);
@@ -1224,7 +1247,7 @@ function renderPlano(){
   $("#plPrev").disabled=plDia<=ini;$("#plNext").disabled=plDia>=fim;
   $("#plHoje").hidden=plDia===alvo;$("#plHoje").textContent=hk<ini?"Ir para o início":"Ir para hoje";
   const mDia=(p.marcos||[]).filter(m=>m.d===plDia);
-  $("#plBlocos").innerHTML=(mDia.map(m=>`<div class="marco"><span class="tag ${nslug(m.tipo)==="prova"?"prova":"prazo"}">${esc(m.tipo)}</span><span class="ev">${esc(m.ev)} <span class="muted">· ${esc(m.conc)}</span></span><span></span></div>`).join(""))+
+  $("#plBlocos").innerHTML=(mDia.map(m=>{const f=!!(p.ok||{})[mkKey(m)];return `<div class="marco${f?" feito":""}"><span class="tag ${nslug(m.tipo)==="prova"?"prova":"prazo"}">${esc(m.tipo)}</span><span class="ev">${esc(m.ev)} <span class="muted">· ${esc(m.conc)}</span></span><span class="mk-r"><span class="dias">${f?"concluído":""}</span></span></div>`}).join(""))+
     (bl.length?bl.map(x=>{const st=stBloco(x,plDia),pct=Math.min(100,x.feito/x.plan*100);
       return `<div class="blk ${st}"><span class="n">${x.b}</span>
         <div style="min-width:0"><div class="mat"><span>${esc(x.mat)}</span><span class="muted" style="font-weight:400;font-size:.85rem">${esc(x.conc)}</span></div>
@@ -1263,6 +1286,7 @@ function renderNext(){
   $("#nbTxt").innerHTML=`<b>${esc(nx.mat)}</b> · ${nx.min} min <span class="muted">· ${esc(nx.ativ)}</span>`;
   const g=$("#nbGo");g.hidden=false;g.textContent=S.ativo?"Trocar para este":"Iniciar";g.onclick=()=>goBloco(nx.mat,nx.min,nx.conc);
 }
+$("#plMkTg").onclick=()=>{mkAberto=!mkAberto;renderPlano()};
 $("#plPrev").onclick=()=>{plDia=addDays(plDia,-1);renderPlano()};
 $("#plNext").onclick=()=>{plDia=addDays(plDia,1);renderPlano()};
 $("#plHoje").onclick=()=>{plDia=null;renderPlano()};
@@ -1297,7 +1321,7 @@ $("#plImp").onchange=async e=>{
   const btn=$("#plImpBtn");btn.disabled=true;btn.textContent="Lendo planilha…";
   try{
     const novo=await lerPlanilha(f),old=S.plano;
-    S.plano=Object.assign(novo,{cId:old&&C(old.cId)?old.cId:plConcId(),importado:Date.now()});
+    S.plano=Object.assign(novo,{cId:old&&C(old.cId)?old.cId:plConcId(),importado:Date.now(),ok:(old&&old.ok)||{}});
     ensureMats();markCfg();plDia=null;renderAll();
     toast(`Cronograma importado: ${novo.blocos.length} blocos`);
   }catch(err){toast(err.message||"Não consegui ler a planilha")}
