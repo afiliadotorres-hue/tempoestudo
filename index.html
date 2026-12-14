@@ -377,7 +377,7 @@ a.sync[data-k="err"]::before{background:var(--danger)}
         <h2 id="plDiaTit">Hoje</h2>
         <div class="cal-nav">
           <button class="sm ghost" id="plPrev" aria-label="Dia anterior">‹</button>
-          <button class="sm" id="plHoje">Hoje</button>
+          <button class="sm" id="plHoje">Ir para hoje</button>
           <button class="sm ghost" id="plNext" aria-label="Próximo dia">›</button>
         </div>
       </div>
@@ -651,8 +651,9 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 
 /* ---------- seleção ---------- */
 function fillC(sel,val,todos){
-  sel.innerHTML=(todos?`<option value="">Todos os concursos</option>`:"")+S.concursos.map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join("");
-  sel.value=val&&C(val)?val:(todos?"":(S.concursos[0]||{}).id||"");
+  const l=S.concursos.filter(c=>!c.arquivado||todos||c.id===val);
+  sel.innerHTML=(todos?`<option value="">Todos os concursos</option>`:"")+l.map(c=>`<option value="${c.id}">${esc(c.nome)}${c.arquivado?" (arquivado)":""}</option>`).join("");
+  sel.value=val&&l.some(c=>c.id===val)?val:(todos?"":(l[0]||{}).id||"");
 }
 function fillM(sel,cId,val){
   const c=C(cId);sel.innerHTML=c?c.materias.map(m=>`<option value="${m.id}">${esc(m.nome)}</option>`).join(""):"";
@@ -665,6 +666,7 @@ function renderSelects(){
   sm.value=String(S.pref.meta);
   if(!a)hideSwitch(true);
   if(a&&!$("#switchBox").hidden)return; /* escolha de troca aberta: não mexe nos campos */
+  if(!a&&C(S.pref.cId)&&C(S.pref.cId).arquivado){S.pref.cId=null;S.pref.mId=null}
   fillC($("#selC"),a?a.cId:S.pref.cId);
   if(!a){S.pref.cId=$("#selC").value}
   fillM($("#selM"),a?a.cId:S.pref.cId,a?a.mId:S.pref.mId);
@@ -937,10 +939,16 @@ $("#mAdd").onclick=()=>{
 function renderMaterias(){
   const tot={};vivas().forEach(s=>{tot[s.mId]=(tot[s.mId]||0)+s.dur});
   const el=$("#concList");
-  el.innerHTML=S.concursos.map(c=>`<div class="card" data-c="${c.id}">
+  const ord=S.concursos.filter(c=>!c.arquivado).concat(S.concursos.filter(c=>c.arquivado));
+  el.innerHTML=ord.map(c=>c.arquivado?`<div class="card" data-c="${c.id}">
+    <div class="ctitle"><span class="dot" style="background:${c.cor};width:14px;height:14px"></span>
+      <span style="font-family:var(--f-display);font-weight:700">${esc(c.nome)} <span class="tag">Arquivado</span></span>
+      <span class="row"><button class="sm" data-arq>Reativar</button><button class="sm ghost danger" data-dc>Excluir</button></span></div>
+    <p class="muted" style="margin:0;font-size:.85rem">Não aparece nas listas de concurso. As sessões dele continuam no histórico.</p>
+  </div>`:`<div class="card" data-c="${c.id}">
     <div class="ctitle"><span class="dot" style="background:${c.cor};width:14px;height:14px"></span>
       <input type="text" id="cn-${c.id}" value="${esc(c.nome)}" data-rc aria-label="Nome do concurso" style="font-family:var(--f-display);font-weight:700;font-size:1.05rem">
-      <button class="sm ghost danger" data-dc>Excluir</button></div>
+      <span class="row"><button class="sm ghost" data-arq>Arquivar</button><button class="sm ghost danger" data-dc>Excluir</button></span></div>
     <div class="colors">${CORES.map(k=>`<button style="background:${k}" data-cor="${k}" aria-label="Cor ${k}" aria-pressed="${k===c.cor}"></button>`).join("")}</div>
     <div style="display:grid;gap:6px">${c.materias.map(m=>`<div class="mrow" data-m="${m.id}">
       <input type="text" id="mn-${m.id}" value="${esc(m.nome)}" data-rm aria-label="Nome da matéria"><span class="tot">${tot[m.id]?hm(tot[m.id]):""}</span>
@@ -949,6 +957,8 @@ function renderMaterias(){
   </div>`).join("");
   el.querySelectorAll("[data-c]").forEach(card=>{
     const c=C(card.dataset.c);
+    card.querySelector("[data-arq]").onclick=()=>{c.arquivado=!c.arquivado;c.revisado=true;markCfg();renderAll();toast(c.arquivado?`${c.nome} arquivado`:`${c.nome} reativado`)};
+    if(c.arquivado){card.querySelector("[data-dc]").onclick=e=>armed(e.target,()=>{S.concursos=S.concursos.filter(x=>x!==c);markCfg();renderAll()},"Excluir mesmo?");return}
     card.querySelector("[data-rc]").onchange=e=>{const v=e.target.value.trim();if(v){c.nome=v;markCfg();renderSelects();renderTimer()}};
     card.querySelector("[data-dc]").onclick=e=>armed(e.target,()=>{
       if(S.ativo&&S.ativo.cId===c.id){toast("Encerre a sessão deste concurso antes");return}
@@ -1082,6 +1092,7 @@ async function syncNow(){
       ids.slice(i,i+500).forEach(id=>{if(!S.sessoes.some(s=>s.id===id))delete S.dirty[id]});
     }
     S.sync.lastOk=Date.now();save();
+    if(!again)setTimeout(migrar,0);
     setSt("ok","sincronizado");sbMsg("");
     if(changed)renderAll();else renderSync();
   }catch(e){setSt("err","erro na sincronização");sbMsg(traduz(e));save()}
@@ -1115,6 +1126,26 @@ $("#sbUp").onclick=async()=>{if(!sb)return;
 $("#sbNow").onclick=()=>{S.sync.semPlano=false;syncNow()};
 $("#sbOut").onclick=e=>armed(e.target,async()=>{try{await sb.auth.signOut()}catch(x){}user=null;S.sync={};save();renderSync()},"Sair mesmo?");
 
+/* ---------- ajuste dos concursos (roda depois de sincronizar) ---------- */
+function migrar(){
+  let ch=false;
+  S.concursos.forEach(c=>{if(/^pc-?al$/.test(nslug(c.nome))&&!c.revisado){c.arquivado=true;c.revisado=true;ch=true}});
+  if(!S.concursos.some(c=>c.id==="policia-penal-pe"||/policia-penal|^pppe$/.test(nslug(c.nome)))){
+    const mats=["Língua Portuguesa","Noções de Informática","Direito Constitucional","Direito Administrativo","Direito Penal","Direito Processual Penal","Legislação penal especial","Execução Penal","Legislação penitenciária de PE","Noções de Direitos Humanos","Ética no Serviço Público","Redação discursiva","Anki"];
+    S.concursos.push({id:"policia-penal-pe",nome:"PPPE",cor:"#c2416b",materias:mats.map(n=>({id:"policia-penal-pe_"+nslug(n),nome:n}))});ch=true}
+  /* matérias só da Polícia Penal que a versão anterior pôs no PCPE (sem tempo registrado) saem do PCPE */
+  const pp=S.concursos.find(c=>c.id==="policia-penal-pe"),pc=C(plConcId());
+  if(pp&&pc&&pc!==pp&&!pc.limpo1&&S.plano){
+    const so=new Set(),outros=new Set();
+    S.plano.blocos.forEach(b=>(/policia-penal|pppe/.test(nslug(b.conc))?so:outros).add(nslug(b.mat)));
+    const usados=new Set(S.sessoes.map(x=>x.mId).concat(S.ativo?[S.ativo.mId]:[]));
+    const antes=pc.materias.length;
+    pc.materias=pc.materias.filter(m=>!(so.has(nslug(m.nome))&&!outros.has(nslug(m.nome))&&!usados.has(m.id)));
+    pc.limpo1=true;ch=true;
+  }
+  if(ch){markCfg();renderAll()}
+}
+
 /* ---------- cronograma ---------- */
 const nslug=t=>String(t||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const hojeK=()=>dayKey(Date.now());
@@ -1122,14 +1153,19 @@ const kToTs=k=>{const [y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d).
 const addDays=(k,n)=>{const [y,m,d]=k.split("-").map(Number);return dayKey(new Date(y,m-1,d+n).getTime())};
 const fmtK=(k,o)=>new Date(kToTs(k)).toLocaleDateString("pt-BR",o||{day:"2-digit",month:"2-digit"});
 let plDia=null;
-function plConcId(){const p=S.plano;if(p&&C(p.cId))return p.cId;const c=S.concursos.find(c=>/pcpe|pc-pe/.test(nslug(c.nome)))||S.concursos[0];return c&&c.id}
-/* cria no concurso vinculado as matérias do cronograma que ainda não existem */
+function plConcId(){const p=S.plano;if(p&&C(p.cId)&&!C(p.cId).arquivado)return p.cId;const ativos=S.concursos.filter(c=>!c.arquivado);const c=ativos.find(c=>/pcpe|pc-pe/.test(nslug(c.nome)))||ativos[0];return c&&c.id}
+function concDoBloco(conc){
+  const n=nslug(conc);
+  if(/policia-penal|pppe/.test(n)){const c=S.concursos.find(c=>!c.arquivado&&(c.id==="policia-penal-pe"||/policia-penal|^pppe$/.test(nslug(c.nome))));if(c)return c.id}
+  return plConcId();
+}
+/* cria em cada concurso as matérias do cronograma que ainda não existem */
 function ensureMats(){
-  const p=S.plano;if(!p)return false;const c=C(plConcId());if(!c)return false;let ch=false;
-  [...new Set(p.blocos.map(b=>b.mat))].forEach(n=>{if(!c.materias.some(m=>nslug(m.nome)===nslug(n))){c.materias.push({id:c.id+"_"+nslug(n),nome:n});ch=true}});
+  const p=S.plano;if(!p)return false;let ch=false;
+  p.blocos.forEach(b=>{const c=C(concDoBloco(b.conc));if(c&&!c.materias.some(m=>nslug(m.nome)===nslug(b.mat))){c.materias.push({id:c.id+"_"+nslug(b.mat),nome:b.mat});ch=true}});
   return ch;
 }
-const matId=n=>{const c=C(plConcId());const m=c&&c.materias.find(m=>nslug(m.nome)===nslug(n));return m&&m.id};
+const matId=(n,cid)=>{const c=C(cid||plConcId());const m=c&&c.materias.find(m=>nslug(m.nome)===nslug(n));return m&&m.id};
 /* minutos estudados por dia e por matéria (pelo nome, em qualquer concurso) */
 function feitoPorDia(){const r={};sessComAtiva().forEach(s=>{const k=dayKey(s.ini),n=nslug(nomeM(s));(r[k]=r[k]||{})[n]=(r[k][n]||0)+s.dur});return r}
 function blocosDoDia(k,feito){
@@ -1143,23 +1179,22 @@ function stBloco(x,k){if(x.feito>=x.plan-120000)return "ok";if(x.feito>=60000)re
 const ST_TXT={ok:"Feito",parcial:"Parcial",falta:"Não feito"};
 function ativoMat(){const a=S.ativo;return a?nslug((M(a.cId,a.mId)||{}).nome):null}
 function botaoBloco(x,k,st){
-  if(k!==hojeK())return "";
-  const am=ativoMat();
+  const hoje=k===hojeK(),am=ativoMat(),dd=`data-go="${esc(x.mat)}" data-conc="${esc(x.conc)}" data-min="${x.min}"`;
   if(am===x.n)return running()?`<span class="chip-st agora">Em andamento</span>`:`<button class="sm primary" data-cont>Continuar</button>`;
-  if(st==="ok")return "";
-  if(S.ativo)return `<button class="sm" data-go="${esc(x.mat)}" data-min="${x.min}">Trocar para esta</button>`;
-  return `<button class="sm primary" data-go="${esc(x.mat)}" data-min="${x.min}">${x.feito?"Continuar":"Iniciar"}</button>`;
+  if(hoje&&st==="ok")return "";
+  if(S.ativo)return `<button class="sm" ${dd}>Trocar para esta</button>`;
+  return `<button class="sm primary" ${dd}>${hoje?(x.feito?"Continuar":"Iniciar"):"Estudar agora"}</button>`;
 }
-function goBloco(mat,min){
+function goBloco(mat,min,conc){
   if(ensureMats())markCfg();
-  const c=plConcId(),m=matId(mat);if(!c||!m){toast("Não encontrei essa matéria");return}
+  const c=concDoBloco(conc||""),m=matId(mat,c);if(!c||!m){toast("Não encontrei essa matéria");return}
   S.pref.meta=min*60000;
   if(S.ativo){pend={c,m};applySplit()}
   else{S.pref.cId=c;S.pref.mId=m;save();renderSelects();start()}
   location.hash="#estudar";
 }
 function bindBlocos(el){
-  el.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>goBloco(b.dataset.go,+b.dataset.min));
+  el.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>goBloco(b.dataset.go,+b.dataset.min,b.dataset.conc));
   el.querySelectorAll("[data-cont]").forEach(b=>b.onclick=()=>{start();location.hash="#estudar"});
 }
 function renderPlano(){
@@ -1183,9 +1218,11 @@ function renderPlano(){
   const feito=feitoPorDia(),bl=blocosDoDia(plDia,feito);
   const plan=bl.reduce((x,b)=>x+b.plan,0),fz=bl.reduce((x,b)=>x+b.feito,0);
   $("#plDiaTit").textContent=plDia===hk?"Hoje":fmtK(plDia,{weekday:"long",day:"2-digit",month:"2-digit"}).replace(/^./,c=>c.toUpperCase());
-  $("#plSum").textContent=bl.length?`Planejado ${hm(plan)} · Feito ${hm(fz)} (${Math.round(fz/plan*100)}%)`:"";
+  $("#plSum").textContent=(hk<ini&&plDia===ini?`O cronograma começa em ${fmtK(ini)}. `:"")+(bl.length?`Planejado ${hm(plan)} · Feito ${hm(fz)} (${Math.round(fz/plan*100)}%)`:"");
   $("#plBar").style.width=plan?Math.min(100,fz/plan*100)+"%":"0";
-  $("#plPrev").disabled=plDia<=ini;$("#plNext").disabled=plDia>=fim;$("#plHoje").disabled=plDia===hk;
+  const alvo=hk<ini?ini:hk>fim?fim:hk;
+  $("#plPrev").disabled=plDia<=ini;$("#plNext").disabled=plDia>=fim;
+  $("#plHoje").hidden=plDia===alvo;$("#plHoje").textContent=hk<ini?"Ir para o início":"Ir para hoje";
   const mDia=(p.marcos||[]).filter(m=>m.d===plDia);
   $("#plBlocos").innerHTML=(mDia.map(m=>`<div class="marco"><span class="tag ${nslug(m.tipo)==="prova"?"prova":"prazo"}">${esc(m.tipo)}</span><span class="ev">${esc(m.ev)} <span class="muted">· ${esc(m.conc)}</span></span><span></span></div>`).join(""))+
     (bl.length?bl.map(x=>{const st=stBloco(x,plDia),pct=Math.min(100,x.feito/x.plan*100);
@@ -1224,7 +1261,7 @@ function renderNext(){
   $("#nbLbl").textContent=`Cronograma de hoje · ${feitos} de ${bl.length} blocos feitos`;
   if(!nx){$("#nbTxt").innerHTML=am&&bl.some(x=>x.n===am&&stBloco(x,k)!=="ok")?"Bloco em andamento. Depois dele, o dia está completo.":"<b>Todos os blocos de hoje estão feitos.</b>";$("#nbGo").hidden=true;return}
   $("#nbTxt").innerHTML=`<b>${esc(nx.mat)}</b> · ${nx.min} min <span class="muted">· ${esc(nx.ativ)}</span>`;
-  const g=$("#nbGo");g.hidden=false;g.textContent=S.ativo?"Trocar para este":"Iniciar";g.onclick=()=>goBloco(nx.mat,nx.min);
+  const g=$("#nbGo");g.hidden=false;g.textContent=S.ativo?"Trocar para este":"Iniciar";g.onclick=()=>goBloco(nx.mat,nx.min,nx.conc);
 }
 $("#plPrev").onclick=()=>{plDia=addDays(plDia,-1);renderPlano()};
 $("#plNext").onclick=()=>{plDia=addDays(plDia,1);renderPlano()};
