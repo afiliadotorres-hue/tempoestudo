@@ -184,8 +184,10 @@ nav.tabs a[aria-current="page"]{color:var(--fg);border-top-color:var(--accent)}
 .blocks{display:grid;gap:10px}
 .blk{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);min-width:0}
 .blk .n{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);width:1.8em;height:1.8em;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--surface)}
-.blk.ok .n{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.blk.falta{border-style:dashed}
+.blk.ok .n,.blk.reposto .n{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.blk.pendente{border-style:dashed;border-color:var(--danger)}
+.blk.disp{opacity:.6}
+.blk .n.dt{width:auto;height:auto;padding:3px 8px;border-radius:99px;white-space:nowrap}
 .blk .mat{font-weight:600;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
 .blk .atv{font-size:.88rem;color:var(--muted)}
 .blk .prog{display:flex;gap:8px;align-items:center;font-size:.78rem;font-family:var(--f-mono);color:var(--muted);margin-top:8px;font-variant-numeric:tabular-nums}
@@ -194,7 +196,9 @@ nav.tabs a[aria-current="page"]{color:var(--fg);border-top-color:var(--accent)}
 .chip-st{font-size:.72rem;font-weight:600;padding:3px 8px;border-radius:99px;white-space:nowrap}
 .chip-st.ok{background:var(--accent-soft);color:var(--fg)}
 .chip-st.parcial{color:var(--warn);border:1px solid currentColor}
-.chip-st.falta{color:var(--danger);border:1px solid currentColor}
+.chip-st.pendente{color:var(--danger);border:1px solid currentColor}
+.chip-st.reposto{background:var(--accent-soft);color:var(--fg)}
+.chip-st.disp{color:var(--muted);border:1px solid var(--line)}
 .chip-st.agora{background:var(--accent);color:var(--accent-ink)}
 .pweek{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .pwd{display:grid;gap:4px;text-align:center;font-size:.7rem;color:var(--muted);background:none;border:1px solid transparent;border-radius:8px;padding:6px 0;min-width:0}
@@ -378,6 +382,12 @@ a.sync[data-k="err"]::before{background:var(--danger)}
       <div class="marcos" id="plMarcos"></div>
       <button class="mk-toggle" id="plMkTg" hidden></button>
       <div class="marcos" id="plMkOk" hidden></div>
+    </div>
+    <div class="card" id="plPendCard" hidden>
+      <h2 id="plPendTit">Pendentes</h2>
+      <p class="muted" style="margin:0;font-size:.85rem">Blocos de dias anteriores que não foram cumpridos. O tempo que você estudar de uma matéria, além dos blocos do dia, abate primeiro a pendência mais antiga dela.</p>
+      <div class="blocks" id="plPend"></div>
+      <button class="mk-toggle" id="plPendMais" hidden></button>
     </div>
     <div class="card" id="plDiaCard">
       <div class="cal-head">
@@ -1159,7 +1169,7 @@ const hojeK=()=>dayKey(Date.now());
 const kToTs=k=>{const [y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d).getTime()};
 const addDays=(k,n)=>{const [y,m,d]=k.split("-").map(Number);return dayKey(new Date(y,m-1,d+n).getTime())};
 const fmtK=(k,o)=>new Date(kToTs(k)).toLocaleDateString("pt-BR",o||{day:"2-digit",month:"2-digit"});
-let plDia=null,mkAberto=false;
+let plDia=null,mkAberto=false,pendAberto=false;
 const mkKey=m=>m.d+"|"+nslug(m.ev)+"|"+nslug(m.conc);
 function marcoHtml(m,hk,feito){
   const n=Math.round((kToTs(m.d)-kToTs(hk))/864e5),t=nslug(m.tipo),k=mkKey(m);
@@ -1183,22 +1193,47 @@ function ensureMats(){
 const matId=(n,cid)=>{const c=C(cid||plConcId());const m=c&&c.materias.find(m=>nslug(m.nome)===nslug(n));return m&&m.id};
 /* minutos estudados por dia e por matéria (pelo nome, em qualquer concurso) */
 function feitoPorDia(){const r={};sessComAtiva().forEach(s=>{const k=dayKey(s.ini),n=nslug(nomeM(s));(r[k]=r[k]||{})[n]=(r[k][n]||0)+s.dur});return r}
-function blocosDoDia(k,feito){
-  const p=S.plano;if(!p)return [];
-  const rest=Object.assign({},feito[k]||{});
-  return p.blocos.filter(b=>b.d===k).sort((a,b)=>a.b-b.b).map(b=>{
-    const n=nslug(b.mat),plan=b.min*60000,f=Math.min(plan,rest[n]||0);rest[n]=(rest[n]||0)-f;
-    return Object.assign({},b,{n,plan,feito:f})});
+/* distribui o tempo estudado pelos blocos: primeiro os do próprio dia; o que sobra de uma matéria
+   abate as pendências mais antigas dela (blocos de dias anteriores não cumpridos e não dispensados) */
+function alocar(){
+  const p=S.plano,porDia={},pend={},hk=hojeK();if(!p)return {porDia,pend:[]};
+  const feito=feitoPorDia(),disp=p.disp||{};
+  p.blocos.forEach(b=>{(porDia[b.d]=porDia[b.d]||[]).push(Object.assign({},b,{key:b.d+"|"+b.b,n:nslug(b.mat),plan:b.min*60000,dia:0,rep:0,feito:0,disp:!!disp[b.d+"|"+b.b]}))});
+  Object.values(porDia).forEach(l=>l.sort((a,b)=>a.b-b.b));
+  const dias=[...new Set(Object.keys(porDia).concat(Object.keys(feito)))].sort();
+  for(const k of dias){
+    if(k>hk)break;
+    const rest=Object.assign({},feito[k]||{}),bl=porDia[k]||[];
+    bl.forEach(x=>{const f=Math.min(x.plan,rest[x.n]||0);x.dia=f;x.feito=f;rest[x.n]=(rest[x.n]||0)-f});
+    for(const n in rest){let r=rest[n];const q=pend[n]||[];
+      while(r>0&&q.length){const x=q[0],falta=x.plan-x.feito,u=Math.min(falta,r);x.rep+=u;x.feito+=u;r-=u;if(x.feito>=x.plan-120000)q.shift()}}
+    if(k<hk)bl.forEach(x=>{if(!x.disp&&x.feito<x.plan-120000)(pend[x.n]=pend[x.n]||[]).push(x)});
+  }
+  const lista=Object.values(pend).flat().filter(x=>x.feito<x.plan-120000).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.b-b.b);
+  return {porDia,pend:lista};
 }
-function stBloco(x,k){if(x.feito>=x.plan-120000)return "ok";if(x.feito>=60000)return "parcial";return k<hojeK()?"falta":""}
-const ST_TXT={ok:"Feito",parcial:"Parcial",falta:"Não feito"};
+function blocosDoDia(k,A){return (A.porDia[k]||[])}
+function stBloco(x,k){
+  const cheio=x.feito>=x.plan-120000;
+  if(cheio)return x.rep>=60000&&x.dia<x.plan-120000?"reposto":"ok";
+  if(x.disp)return "disp";
+  if(k<hojeK())return "pendente";
+  return x.feito>=60000?"parcial":"";
+}
+const feitoSt=st=>st==="ok"||st==="reposto";
+const ST_TXT={ok:"Feito",reposto:"Reposto",parcial:"Parcial",pendente:"Pendente",disp:"Dispensado"};
 function ativoMat(){const a=S.ativo;return a?nslug((M(a.cId,a.mId)||{}).nome):null}
 function botaoBloco(x,k,st){
-  const hoje=k===hojeK(),am=ativoMat(),dd=`data-go="${esc(x.mat)}" data-conc="${esc(x.conc)}" data-min="${x.min}"`;
-  if(am===x.n)return running()?`<span class="chip-st agora">Em andamento</span>`:`<button class="sm primary" data-cont>Continuar</button>`;
-  if(hoje&&st==="ok")return "";
-  if(S.ativo)return `<button class="sm" ${dd}>Trocar para esta</button>`;
-  return `<button class="sm primary" ${dd}>${hoje?(x.feito?"Continuar":"Iniciar"):"Estudar agora"}</button>`;
+  const hoje=k===hojeK(),am=ativoMat(),rest=Math.max(1,Math.ceil((x.plan-x.feito)/60000));
+  const dd=`data-go="${esc(x.mat)}" data-conc="${esc(x.conc)}" data-min="${rest}"`;
+  if(st==="disp")return `<button class="sm ghost" data-disp="${x.key}">Desfazer</button>`;
+  if(feitoSt(st))return "";
+  let h;
+  if(am===x.n)h=running()?`<span class="chip-st agora">Em andamento</span>`:`<button class="sm primary" data-cont>Continuar</button>`;
+  else if(S.ativo)h=`<button class="sm" ${dd}>Trocar para esta</button>`;
+  else h=`<button class="sm primary" ${dd}>${hoje?(x.feito?"Continuar":"Iniciar"):st==="pendente"?"Repor agora":"Estudar agora"}</button>`;
+  if(st==="pendente")h+=`<button class="sm ghost" data-disp="${x.key}">Dispensar</button>`;
+  return h;
 }
 function goBloco(mat,min,conc){
   if(ensureMats())markCfg();
@@ -1211,6 +1246,10 @@ function goBloco(mat,min,conc){
 function bindBlocos(el){
   el.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>goBloco(b.dataset.go,+b.dataset.min,b.dataset.conc));
   el.querySelectorAll("[data-cont]").forEach(b=>b.onclick=()=>{start();location.hash="#estudar"});
+  el.querySelectorAll("[data-disp]").forEach(b=>b.onclick=()=>{
+    const p=S.plano,k=b.dataset.disp;p.disp=p.disp||{};
+    if(p.disp[k])delete p.disp[k];else p.disp[k]=Date.now();
+    p.importado=Date.now();markCfg();renderPlano();toast(p.disp[k]?"Pendência dispensada":"Voltou para os pendentes")});
 }
 function renderPlano(){
   const p=S.plano,has=!!(p&&p.blocos&&p.blocos.length),hk=hojeK();
@@ -1238,7 +1277,21 @@ function renderPlano(){
     if(pl.ok[k])delete pl.ok[k];else pl.ok[k]=Date.now();
     pl.importado=Date.now();markCfg();renderPlano();toast(pl.ok[k]?"Prazo concluído":"Prazo voltou para a lista")});
   /* dia */
-  const feito=feitoPorDia(),bl=blocosDoDia(plDia,feito);
+  const feito=alocar(),bl=blocosDoDia(plDia,feito);
+  /* pendentes */
+  const pd=feito.pend,pc=$("#plPendCard");pc.hidden=!pd.length;
+  if(pd.length){
+    const tot=pd.reduce((x,y)=>x+(y.plan-y.feito),0),vis=pendAberto?pd:pd.slice(0,5);
+    $("#plPendTit").textContent=`Pendentes · ${pd.length} ${pd.length===1?"bloco":"blocos"} · ${hm(tot)}`;
+    $("#plPend").innerHTML=vis.map(x=>{const pct=Math.min(100,x.feito/x.plan*100);
+      return `<div class="blk pendente"><span class="n dt">${fmtK(x.d)}</span>
+        <div style="min-width:0"><div class="mat"><span>${esc(x.mat)}</span><span class="muted" style="font-weight:400;font-size:.85rem">${esc(x.conc)}</span></div>
+          <div class="atv">${esc(x.ativ)}</div>
+          <div class="prog"><div class="bar"><i style="width:${pct}%"></i></div><span>faltam ${Math.ceil((x.plan-x.feito)/60000)} de ${x.min} min</span></div></div>
+        <div class="act">${botaoBloco(x,x.d,"pendente")}</div></div>`}).join("");
+    bindBlocos($("#plPend"));
+    const mb=$("#plPendMais");mb.hidden=pd.length<=5;mb.textContent=pendAberto?"Mostrar menos":`Ver todos (${pd.length})`;
+  }
   const plan=bl.reduce((x,b)=>x+b.plan,0),fz=bl.reduce((x,b)=>x+b.feito,0);
   $("#plDiaTit").textContent=plDia===hk?"Hoje":fmtK(plDia,{weekday:"long",day:"2-digit",month:"2-digit"}).replace(/^./,c=>c.toUpperCase());
   $("#plSum").textContent=(hk<ini&&plDia===ini?`O cronograma começa em ${fmtK(ini)}. `:"")+(bl.length?`Planejado ${hm(plan)} · Feito ${hm(fz)} (${Math.round(fz/plan*100)}%)`:"");
@@ -1276,17 +1329,20 @@ function renderPlano(){
 function renderNext(){
   const box=$("#nextBlk"),p=S.plano;
   if(!p||!p.blocos){box.hidden=true;return}
-  const k=hojeK(),bl=blocosDoDia(k,feitoPorDia());
-  if(!bl.length){box.hidden=true;return}
-  const am=ativoMat(),feitos=bl.filter(x=>stBloco(x,k)==="ok").length;
-  const nx=bl.find(x=>stBloco(x,k)!=="ok"&&x.n!==am);
+  const k=hojeK(),A=alocar(),bl=blocosDoDia(k,A),pd=A.pend;
+  if(!bl.length&&!pd.length){box.hidden=true;return}
+  const am=ativoMat(),feitos=bl.filter(x=>feitoSt(stBloco(x,k))).length;
+  let nx=bl.find(x=>!feitoSt(stBloco(x,k))&&x.n!==am),dePend=false;
+  if(!nx){nx=pd.find(x=>x.n!==am);dePend=!!nx}
   box.hidden=false;
-  $("#nbLbl").textContent=`Cronograma de hoje · ${feitos} de ${bl.length} blocos feitos`;
-  if(!nx){$("#nbTxt").innerHTML=am&&bl.some(x=>x.n===am&&stBloco(x,k)!=="ok")?"Bloco em andamento. Depois dele, o dia está completo.":"<b>Todos os blocos de hoje estão feitos.</b>";$("#nbGo").hidden=true;return}
-  $("#nbTxt").innerHTML=`<b>${esc(nx.mat)}</b> · ${nx.min} min <span class="muted">· ${esc(nx.ativ)}</span>`;
-  const g=$("#nbGo");g.hidden=false;g.textContent=S.ativo?"Trocar para este":"Iniciar";g.onclick=()=>goBloco(nx.mat,nx.min,nx.conc);
+  $("#nbLbl").textContent=(bl.length?`Cronograma de hoje · ${feitos} de ${bl.length} blocos feitos`:"Cronograma")+(pd.length?` · ${pd.length} ${pd.length===1?"pendente":"pendentes"}`:"");
+  if(!nx){$("#nbTxt").innerHTML=am?"Bloco em andamento. Depois dele, o dia está completo.":"<b>Todos os blocos de hoje estão feitos.</b>";$("#nbGo").hidden=true;return}
+  const rest=Math.max(1,Math.ceil((nx.plan-nx.feito)/60000));
+  $("#nbTxt").innerHTML=(dePend?`<span class="chip-st pendente">Pendente de ${fmtK(nx.d)}</span> `:"")+`<b>${esc(nx.mat)}</b> · ${rest} min <span class="muted">· ${esc(nx.ativ)}</span>`;
+  const g=$("#nbGo");g.hidden=false;g.textContent=S.ativo?"Trocar para este":dePend?"Repor agora":"Iniciar";g.onclick=()=>goBloco(nx.mat,rest,nx.conc);
 }
 $("#plMkTg").onclick=()=>{mkAberto=!mkAberto;renderPlano()};
+$("#plPendMais").onclick=()=>{pendAberto=!pendAberto;renderPlano()};
 $("#plPrev").onclick=()=>{plDia=addDays(plDia,-1);renderPlano()};
 $("#plNext").onclick=()=>{plDia=addDays(plDia,1);renderPlano()};
 $("#plHoje").onclick=()=>{plDia=null;renderPlano()};
